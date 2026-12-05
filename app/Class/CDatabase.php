@@ -322,7 +322,7 @@ class CDatabase
             return false;
         }
         $row = $stmt->getRow('array');
-        return $row ? $row[0] : false;
+        return $row ? array_values($row)[0] : false;
     }
 
     /**
