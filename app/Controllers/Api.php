@@ -85,7 +85,9 @@ class Api extends BaseController {
 						{
 							$target = (float) $room->target();
 							$heater = ($room->temp() < $target);
-							CDebug::log("Radiateur " .$room->info() . " :  ".(int)$heater);
+							CDebug::log("target " .$target);
+							CDebug::log("room temp " .$room->temp());
+							CDebug::log("Radiateur " .$room->info() . " : consigne ".(int)$heater);
 
 							// Log de la consigne : uniquement lorsqu'elle change.
 							if (CData::shouldStoreChange($x->id, 'Consigne', 'target', $target)) {
