@@ -25,6 +25,7 @@ class CData extends CDbObject
 	var $id;
 	var $owner;
 	var $device;
+	var $room;
 	var $created;
 	var $sensor;
 	var $kind;
