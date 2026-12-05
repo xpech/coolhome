@@ -106,7 +106,7 @@ class CDatabase
         if ($stmt === false) {
             return false;
         }
-        return $stmt->getRow('array');
+        return $stmt->getRowArray();
     }
 
     /**
@@ -122,7 +122,7 @@ class CDatabase
             return false;
         }
 
-        $row = $stmt->getRow('array');
+        $row = $stmt->getRowArray();
         return $row ? array_values($row)[0] : false;
     }
 
@@ -321,7 +321,7 @@ class CDatabase
         if ($stmt === false) {
             return false;
         }
-        $row = $stmt->getRow('array');
+        $row = $stmt->getRowArray();
         return $row ? array_values($row)[0] : false;
     }
 
