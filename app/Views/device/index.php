@@ -4,6 +4,10 @@
 
 <?= $this->section('breadcrumb') ?><a href="/devices" class="ch-backlink">← Retour satellites</a><?= $this->endSection() ?>
 
+<?= $this->section('styles') ?>
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+<?= $this->endSection() ?>
+
 <?= $this->section('content') ?>
 <div class="mx-auto max-w-[1100px]">
 
@@ -53,6 +57,28 @@
 
     <div class="ch-card">
         <h2 class="text-xl font-bold mt-0">Donnees brutes</h2>
+        <div class="flex flex-wrap items-end gap-3 mb-4">
+            <div class="field">
+                <label for="f-from" class="ch-label">Du</label>
+                <input id="f-from" type="date" class="ch-input">
+            </div>
+            <div class="field">
+                <label for="f-to" class="ch-label">Au</label>
+                <input id="f-to" type="date" class="ch-input">
+            </div>
+            <div class="field">
+                <label for="f-sensor" class="ch-label">Capteur</label>
+                <select id="f-sensor" class="ch-input">
+                    <option value="">Tous</option>
+                    <?php foreach ($sensors as $s): ?>
+                        <option value="<?= esc((string) $s['sensor']) ?>"><?= esc((string) $s['sensor']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="field flex items-end">
+                <button id="f-reset" type="button" class="ch-btn ch-btn-neutral">Réinitialiser</button>
+            </div>
+        </div>
         <div class="ch-table-wrap">
         <table id="raw-table" class="ch-table">
             <thead><tr><th>Date</th><th>Capteur</th><th>Type</th><th>Valeur</th></tr></thead>
@@ -66,6 +92,8 @@
 <?= $this->section('scripts') ?>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script>
 (async function () {
     const chartEl = document.getElementById('chart');
@@ -96,24 +124,45 @@
     });
 })();
 
-(async function () {
-    const form = new FormData();
-    form.append('draw', '1');
-    form.append('start', '0');
-    form.append('length', '100');
-
-    const res = await fetch('/device/datasfordt/<?= (int) $device['id'] ?>', {
-        method: 'POST',
-        body: form,
+$(function () {
+    const table = $('#raw-table').DataTable({
+        processing: true,
+        serverSide: true,
+        paging: true,
+        searching: true,
+        ordering: true,
+        pageLength: 25,
+        lengthMenu: [10, 25, 50, 100],
+        order: [[0, 'desc']],
+        language: {
+            url: 'https://cdn.datatables.net/plug-ins/1.13.8/i18n/fr-FR.json'
+        },
+        ajax: {
+            url: '/device/datasfordt/<?= (int) $device['id'] ?>',
+            type: 'POST',
+            data: function (d) {
+                d.from = $('#f-from').val();
+                d.to = $('#f-to').val();
+                d.sensor = $('#f-sensor').val();
+            }
+        },
+        columns: [
+            { data: 'created' },
+            { data: 'sensor' },
+            { data: 'kind' },
+            { data: 'value' },
+        ],
     });
-    const json = await res.json();
-    const tbody = document.querySelector('#raw-table tbody');
 
-    for (const row of (json.data || [])) {
-        const tr = document.createElement('tr');
-        tr.innerHTML = '<td>' + (row.created ?? '') + '</td><td>' + (row.sensor ?? '') + '</td><td>' + (row.kind ?? '') + '</td><td>' + (row.value ?? '') + '</td>';
-        tbody.appendChild(tr);
-    }
-})();
+    $('#f-from, #f-to, #f-sensor').on('change', function () {
+        table.draw();
+    });
+    $('#f-reset').on('click', function () {
+        $('#f-from').val('');
+        $('#f-to').val('');
+        $('#f-sensor').val('');
+        table.draw();
+    });
+});
 </script>
 <?= $this->endSection() ?>

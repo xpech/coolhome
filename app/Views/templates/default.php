@@ -9,6 +9,7 @@
     <?php $pageTitle = trim($this->renderSection('title')); ?>
     <title><?= esc($pageTitle !== '' ? $pageTitle . ' - CoolHome' : 'CoolHome') ?></title>
     <link rel="stylesheet" href="/css/tailwind.css">
+    <?= $this->renderSection('styles') ?>
 </head>
 <body class="min-h-screen bg-gray-50 text-gray-800 antialiased">
     <header class="sticky top-0 z-10 border-b border-gray-200/80 bg-white/85 shadow-sm backdrop-blur">

@@ -64,11 +64,17 @@ class Device extends BaseController
 
         $displayTitle = trim((string) $device['title']) !== '' ? (string) $device['title'] : ('Satellite ' . (string) $device['uuid']);
 
+        $sensors = $db->keyedrows(
+            'SELECT DISTINCT sensor FROM t_data WHERE device = %d ORDER BY sensor ASC',
+            $id
+        );
+
         return view('device/index', [
             'device' => $device,
             'displayTitle' => $displayTitle,
             'homes' => $homes,
             'roomsByHome' => $roomsByHome,
+            'sensors' => $sensors,
             'localUrl' => 'http://sweethome_sat_' . (string) $device['uuid'] . '.local',
         ]);
     }
@@ -113,19 +119,33 @@ class Device extends BaseController
             }
         }
 
-        $whereSearch = '';
+        $where = '';
         if ($searchValue !== '') {
             $searchSql = $db->STRING('%' . $searchValue . '%');
-            $whereSearch = sprintf(' AND (created LIKE %s OR sensor LIKE %s OR kind LIKE %s)', $searchSql, $searchSql, $searchSql);
+            $where .= sprintf(' AND (created LIKE %s OR sensor LIKE %s OR kind LIKE %s)', $searchSql, $searchSql, $searchSql);
+        }
+
+        $from = trim((string) ($this->request->getPost('from') ?? ''));
+        $to = trim((string) ($this->request->getPost('to') ?? ''));
+        $sensor = trim((string) ($this->request->getPost('sensor') ?? ''));
+
+        if ($from !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
+            $where .= ' AND created >= ' . $db->STRING($from . ' 00:00:00');
+        }
+        if ($to !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) {
+            $where .= ' AND created <= ' . $db->STRING($to . ' 23:59:59');
+        }
+        if ($sensor !== '') {
+            $where .= ' AND sensor = ' . $db->STRING($sensor);
         }
 
         $total = (int) $db->oneValue('SELECT count(*) FROM t_data WHERE device = %d', $id);
-        $filtered = (int) $db->oneValue('SELECT count(*) FROM t_data WHERE device = %d %s', $id, $whereSearch);
+        $filtered = (int) $db->oneValue('SELECT count(*) FROM t_data WHERE device = %d %s', $id, $where);
 
         $rows = $db->keyedrows(
             'SELECT created,sensor,kind,value FROM t_data WHERE device = %d %s ORDER BY %s %s LIMIT %d,%d',
             $id,
-            $whereSearch,
+            $where,
             $orderBy,
             $orderDir,
             $start,
