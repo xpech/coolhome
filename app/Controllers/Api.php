@@ -6,6 +6,7 @@ use App\Class\CUser;
 use App\Class\CDevice;
 use App\Class\CData;
 use App\Class\CDatabase;
+use App\Class\CRoomProgram;
 
 class Api extends BaseController {
     use ResponseTrait;
@@ -110,7 +111,9 @@ class Api extends BaseController {
 						'connected' => true,
 						'datetime' => date('now'),
 						'heater' => $heater,
-						'duration' => $duration
+						'duration' => $duration,
+						'plan_version' => $this->planVersionFor($x),
+						'plan' => $this->planFor($x)
 					]);
 				}
 			} else CDebug::log('API : unknown CoolHomeAccount'. $headers['CoolHomeAccount']);
@@ -122,6 +125,40 @@ class Api extends BaseController {
 						'datetime' => date('now')
 					]);
 
+	}
+
+	/**
+	 * Version du plan de la pièce du device (0 si non rattaché).
+	 * Incrémentée côté serveur à chaque modification de la programmation.
+	 */
+	private function planVersionFor($x): int
+	{
+		if (! $x->room) return 0;
+		$v = CDatabase::DB()->oneValue(
+			'SELECT plan_version FROM t_room WHERE id = %d',
+			(int) $x->room
+		);
+		return $v === false ? 0 : (int) $v;
+	}
+
+	/**
+	 * Liste des créneaux de la programmation pour le kind du device.
+	 * Chaque créneau : weekday (bitmask 2 << N, N=1 lundi .. 7 dimanche),
+	 * start ("HH:MM") et temp (consigne).
+	 */
+	private function planFor($x): array
+	{
+		if (! $x->room) return [];
+		$kind = in_array($x->kind, ['HEATER', 'FAN', 'WATERING'], true) ? $x->kind : 'HEATER';
+		$plan = [];
+		foreach (CRoomProgram::forRoom((int) $x->room, $kind) as $p) {
+			$plan[] = [
+				'weekday' => (int) $p->weekday,
+				'start'   => substr((string) $p->start, 0, 5),
+				'temp'    => (float) $p->temp,
+			];
+		}
+		return $plan;
 	}
 }
 

@@ -357,6 +357,10 @@ class Room extends BaseController
                 }
             }
         }
+
+        // Bump la version du plan : les satellites compareront ce compteur
+        // pour décider de (re)télécharger la programmation.
+        $db->query('UPDATE t_room SET plan_version = plan_version + 1 WHERE id = %d', $roomId);
     }
 
     private function hasColumn(string $table, string $column): bool
