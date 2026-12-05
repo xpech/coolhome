@@ -229,7 +229,7 @@ class Room extends BaseController
                 $device = (string) ($p['device'] ?? '');
                 $series = [];
             }
-            $y = $kind === 'temp' ? 'y' : 'hr';
+            $y = in_array($kind, ['temp', 'target'], true) ? 'y' : 'hr';
             $series[] = [
                 'x' => (string) ($p['created'] ?? ''),
                 $y => isset($p['value']) ? (float) $p['value'] : null,

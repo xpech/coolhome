@@ -134,6 +134,32 @@ class CData extends CDbObject
 		return $thresholds[$normalized_kind] ?? null;
 	}
 
+	/**
+	 * Renvoie true uniquement si la valeur diffère (strictement) de la dernière
+	 * valeur stockée pour ce device/sensor/kind. Utilisé pour loger uniquement
+	 * les changements (ex. consigne de chauffage), sans re-stocker à intervalle.
+	 */
+	public static function shouldStoreChange($device_id, $sensor, $kind, $value)
+	{
+		if (!is_numeric($value)) {
+			return false;
+		}
+
+		$db = CDatabase::DB();
+		$rows = $db->keyedRows(
+			'SELECT value FROM t_data WHERE device = %d AND sensor = %s AND kind = %s ORDER BY created DESC LIMIT 1',
+			(int)$device_id,
+			$db->STRING((string)$sensor),
+			$db->STRING((string)$kind)
+		);
+
+		if (!$rows) {
+			return true;
+		}
+
+		return abs((float)$value - (float)$rows[0]['value']) > 0.0001;
+	}
+
 
 //-----------------------------------------------------------------------------
 //					SERIALISATION DB

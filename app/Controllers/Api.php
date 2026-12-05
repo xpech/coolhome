@@ -64,6 +64,18 @@ class Api extends BaseController {
 							}
 						}
 					}
+					// Etat du relais (chauffage) renvoyé par le satellite : loggué
+					// uniquement lorsqu'il change (true/false -> 1/0).
+					if (isset($json->heater) && CData::shouldStoreChange($x->id, 'Chauffage', 'heater', ($json->heater ? 1 : 0))) {
+						$d = new CData();
+						$d->owner = $user->id;
+						$d->room = $x->room;
+						$d->device = $x->id;
+						$d->sensor = 'Chauffage';
+						$d->kind = 'heater';
+						$d->value = $json->heater ? 1 : 0;
+						$d->create();
+					}
 					$heater = false;
 					$duration = 0;
 					if ($x->kind == "HEATER")
@@ -71,8 +83,21 @@ class Api extends BaseController {
 
 						if ($room = $x->room())
 						{
-							$heater = ($room->temp() < $room->target());
+							$target = (float) $room->target();
+							$heater = ($room->temp() < $target);
 							CDebug::log("Radiateur " .$room->info() . " :  ".(int)$heater);
+
+							// Log de la consigne : uniquement lorsqu'elle change.
+							if (CData::shouldStoreChange($x->id, 'Consigne', 'target', $target)) {
+								$d = new CData();
+								$d->owner = $user->id;
+								$d->room = $x->room;
+								$d->device = $x->id;
+								$d->sensor = 'Consigne';
+								$d->kind = 'target';
+								$d->value = $target;
+								$d->create();
+							}
 						}
 
 					} else if ($x->kind == "FAN")
