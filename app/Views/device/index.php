@@ -2,7 +2,13 @@
 
 <?= $this->section('title') ?>Device<?= $this->endSection() ?>
 
-<?= $this->section('breadcrumb') ?><a href="/devices" class="ch-backlink">← Retour satellites</a><?= $this->endSection() ?>
+<?= $this->section('breadcrumb') ?>
+<a href="/devices" class="ch-backlink">← Retour satellites</a>
+<?php if ($room): ?>
+    <span class="mx-2 text-gray-300">·</span>
+    <a href="/room/index/<?= (int) $room['id'] ?>" class="ch-backlink">← Pièce : <?= esc((string) $room['title']) ?></a>
+<?php endif; ?>
+<?= $this->endSection() ?>
 
 <?= $this->section('styles') ?>
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">

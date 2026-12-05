@@ -69,12 +69,19 @@ class Device extends BaseController
             $id
         );
 
+        $room = null;
+        if ((int) $device['room'] > 0) {
+            $roomRows = $db->keyedrows('SELECT r.id, r.title FROM t_room r WHERE r.id = %d LIMIT 1', (int) $device['room']);
+            $room = $roomRows ? $roomRows[0] : null;
+        }
+
         return view('device/index', [
             'device' => $device,
             'displayTitle' => $displayTitle,
             'homes' => $homes,
             'roomsByHome' => $roomsByHome,
             'sensors' => $sensors,
+            'room' => $room,
             'localUrl' => 'http://sweethome_sat_' . (string) $device['uuid'] . '.local',
         ]);
     }
