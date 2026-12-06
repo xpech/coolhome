@@ -210,6 +210,7 @@ class Room extends BaseController
         $kind = null;
         $device = null;
         $y = 'y';
+        $binaryKinds = ['heater', 'water'];
         while ($p = $res->getUnbufferedRow('array')) {
             if ($sensor !== $p['sensor'] || $device !== $p['device'] || $kind !== $p['kind']) {
                 if ($sensor !== null) {
@@ -217,6 +218,7 @@ class Room extends BaseController
                         'label' => $sensor . ' (' . $kind . ')',
                         'data' => $series,
                         'kind' => $kind,
+                        'binary' => in_array($kind, $binaryKinds, true),
                         'yAxisID' => $y,
                         'parsing' => [
                             'xAxisKey' => 'x',
@@ -241,6 +243,8 @@ class Room extends BaseController
                 'label' => $sensor . ' (' . $kind . ')',
                 'data' => $series,
                 'fill' => false,
+                'kind' => $kind,
+                'binary' => in_array($kind, $binaryKinds, true),
                 'yAxisID' => $y,
 
                 'kind' => $kind,

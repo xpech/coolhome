@@ -285,23 +285,42 @@
 
         const res = await fetch(url.toString());
         const datasets = await res.json();
-        const normalized = (Array.isArray(datasets) ? datasets : []).map((d, i) => ({
-            label: d.label,
-            data: d.data,
-            parsing: d.parsing,
-            yAxisID: d.yAxisID,
-            // { xAxisKey: 'x', 
-            //    yAxisKey: d.kind === 'hr' ? 'hr' : 'y' },
-            borderColor: palette[i % palette.length],
-            backgroundColor: palette[i % palette.length],
-            pointRadius: 0,
-            borderWidth: 2,
-            tension: 0.2,
-        }));
+        const normalized = (Array.isArray(datasets) ? datasets : []).map((d, i) => {
+            const color = palette[i % palette.length];
+            const base = {
+                label: d.label,
+                data: d.data,
+                parsing: d.parsing,
+                borderColor: color,
+                pointRadius: 0,
+                borderWidth: 2,
+            };
+
+            // Série binaire (chauffage, arrosage) : on escalie pour marquer les
+            // bascules on/off, avec une aire légère, sur l'axe dédié.
+            if (d.binary) {
+                return {
+                    ...base,
+                    yAxisID: 'bin',
+                    stepped: true,
+                    fill: 'origin',
+                    backgroundColor: color + '33',
+                    borderWidth: 1.5,
+                };
+            }
+
+            return {
+                ...base,
+                yAxisID: d.yAxisID,
+                tension: 0.2,
+            };
+        });
 
         if (chart) {
             chart.destroy();
         }
+
+        const hasBinary = normalized.some(d => d.yAxisID === 'bin');
 
         chart = new Chart(chartEl, {
             type: 'line',
@@ -312,12 +331,50 @@
                     mode: 'nearest',
                     intersect: false,
                 },
+                plugins: {
+                    legend: {
+                        labels: {
+                            usePointStyle: true,
+                        },
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function (ctx) {
+                                if (ctx.dataset.yAxisID === 'bin') {
+                                    return ctx.dataset.label + ' : ' + (ctx.parsed.y ? 'ON' : 'OFF');
+                                }
+                                return ctx.dataset.label + ' : ' + ctx.formattedValue;
+                            },
+                        },
+                    },
+                },
                 scales: {
-                    x: { type: 'time', time: { unit: 'day' } },
+                    x: {
+                        type: 'time',
+                        time: {
+                            tooltipFormat: 'dd/MM/yyyy HH:mm',
+                            displayFormats: {
+                                millisecond: 'HH:mm:ss',
+                                second: 'HH:mm:ss',
+                                minute: 'HH:mm',
+                                hour: 'HH:mm',
+                                day: 'dd/MM',
+                                week: 'dd/MM',
+                                month: 'MM/yyyy',
+                                quarter: 'MM/yyyy',
+                                year: 'yyyy',
+                            },
+                        },
+                        ticks: {
+                            maxRotation: 0,
+                            autoSkipPadding: 20,
+                        },
+                    },
                     y: {
                         type: 'linear',
                         display: true,
                         position: 'left',
+                        title: { display: true, text: '°C' },
                     },
                     hr: {
                         type: 'linear',
@@ -325,6 +382,20 @@
                         position: 'right',
                         min: 0,
                         max: 100,
+                        title: { display: true, text: '%' },
+                        grid: { drawOnChartArea: false },
+                    },
+                    bin: {
+                        type: 'linear',
+                        display: hasBinary,
+                        position: 'right',
+                        offset: true,
+                        min: 0,
+                        max: 1,
+                        afterBuildTicks: function (axis) {
+                            axis.ticks = [{ value: 0, label: 'OFF' }, { value: 1, label: 'ON' }];
+                        },
+                        grid: { display: false },
                     },
                 },
             },
